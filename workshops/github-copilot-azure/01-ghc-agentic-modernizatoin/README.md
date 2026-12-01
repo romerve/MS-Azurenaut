@@ -108,6 +108,11 @@ dotnet list GitHubCopilotAzure.Modernization.sln package \
 The build emits the expected .NET 6 end-of-support warning. All test projects
 are environment-independent and require neither Docker nor Azure.
 
+Orders, Inventory, and Fulfillment pin `System.Security.Cryptography.Pkcs` to
+9.0.21 to override the older version brought in by `Microsoft.Data.SqlClient`
+and address [GHSA-2fmv-rv2c-59x7](https://github.com/advisories/GHSA-2fmv-rv2c-59x7)
+and [GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx).
+
 ## Recommended local path
 
 ```zsh
