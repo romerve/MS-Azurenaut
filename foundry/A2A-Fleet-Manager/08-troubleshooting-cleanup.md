@@ -14,11 +14,16 @@ Use this reference from any chapter. Cleanup applies only to resources and grant
 | `429` | Check model deployment limits and Foundry quotas on both sides. Honor `Retry-After` when present; use bounded backoff and fresh requests only when appropriate. Don't create a model-side tool retry loop. |
 | `400` / unexpected success | Check v1 JSON-RPC vs v0.3, conflicting version selectors, active agent version and actual tool span. A JSON-RPC error may be inside a successful HTTP response. |
 
-Return to [endpoint and card setup](02-create-agents.md), [connection and grant scopes](03-connect-agents.md), or [the verification sequence](04-verify-authorization.md) for the corresponding checks.
-
 ## Clean up lab resources
 
-Remove only lab grants that you created (`az role assignment delete --ids` followed by the assignment IDs that still exist: `A_TO_B_ASSIGNMENT`, `B_TO_A_ASSIGNMENT`, and optionally `A_TO_C_ASSIGNMENT`). Delete the lab agents and their lab-only connections; remove any MI probes and detach/delete only their lab UAMIs. If you used an exclusive lab resource group, you can delete it instead after confirming nothing shared is in it and removing grants outside it. Otherwise leave shared projects, model deployments, roles and telemetry alone. Check retention before assuming deletion erases telemetry or conversations immediately: Foundry documents A2A task/context retention of 60 days from the latest write. No tokens or non-synthetic payloads belong in lab logs.
+Remove only assignments created for the lab **before** deleting agents. For example, revoke AB with `.venv/bin/python lab_access.py revoke AB --assignment-id '<returned AB ID>'`. Repeat for BA and optional AC only if those grants still exist. For an external MI grant, supply the same `--principal-id` that you used when granting. Then delete only lab-owned agents and connections. For example:
+
+```text
+.venv/bin/python lab_agents.py delete A --confirm
+.venv/bin/python lab_connections.py delete AB --confirm
+```
+
+Apply the same commands to B and its BA connection, and if applicable to C and the AC connection (which belongs to A's project). Delete agents before deleting connections they reference. Remove optional MI test hosts and their identities separately; leave shared projects, roles and telemetry intact. Foundry documents A2A task/context retention of 60 days from the latest write. Do not assume deleting an endpoint immediately erases telemetry or conversations.
 
 ---
 

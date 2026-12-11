@@ -11,37 +11,23 @@ Use a single Entra tenant, an Azure subscription, and two new-model Foundry proj
 - In both projects, enable trace capture before testing: **Build > Agents > Traces > Connect**, then create or connect Application Insights per [tracing setup][trace]. Use only synthetic inputs; the lab incurs model and potentially monitoring charges if you run it.
 - The `a2a` tool and wire protocol **1.0** are GA; **0.3** / `a2a_preview` remains preview and is the inbound default when the wire version isn't selected. Use v1.0, JSON-RPC, text, and blocking calls. Foundry inbound A2A v1.0 does not support SSE, file payloads, HTTP+JSON or gRPC. `api-version=v1` on the Foundry data plane is separate from wire `A2A-Version: 1.0`; the documented ARM connection example still uses `2025-04-01-preview`. [Inbound][incoming] · [Outbound][outgoing]
 
-## Set up the lab shell
+## Python setup
 
-Use Azure CLI, `curl`, `jq`, and Python in a dedicated lab shell. Replace the placeholders below with your own lab values. No `azd` extension or classic workflow builder is required. Run the CLI and Python on a signed-in workstation, not in the agents.
+Run the commands below from the `fleet_a2a` directory, where the companion scripts are kept together. Fill in the tenant, project endpoints, ARM Resource IDs and deployed model names in [lab_config.py](fleet_a2a/lab_config.py). Keep the default connection names or match any connections you already saved. Leave C unchanged unless you run [chapter 6](06-add-evidence-specialist.md). Do not put tokens or secrets in the config.
 
-**Keep this shell and its working directory for chapters 1–4 and the optional specialist chapter.** Later commands reuse exported variables, shell functions, assignment IDs, the virtual environment, and the `lab_agents.py` file you will save in chapter 2. Use a dedicated local lab directory, not a shared working directory.
-
-```bash
-set -euo pipefail
-az login --tenant '<lab-tenant-id>'
-export A_PROJECT='https://<account-a>.services.ai.azure.com/api/projects/<project-a>'
-export B_PROJECT='https://<account-b>.services.ai.azure.com/api/projects/<project-b>'
-export A_SCOPE='/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<account-a>/projects/<project-a>'
-export B_SCOPE='/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<account-b>/projects/<project-b>'
-export A_AGENT='lab-fleet-ops' B_AGENT='lab-service-cost'
-export A_MODEL='<model-deployment-in-a>' B_MODEL='<model-deployment-in-b>'
-export A_CONNECTION='to-lab-service-cost' B_CONNECTION='to-lab-fleet-ops'
-export A_A2A="$A_PROJECT/agents/$A_AGENT/endpoint/protocols/a2a"
-export B_A2A="$B_PROJECT/agents/$B_AGENT/endpoint/protocols/a2a"
+```text
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install 'azure-ai-projects>=2.5.0' azure-identity
+.venv/bin/python -m pip install "azure-ai-projects>=2.5.0" azure-identity httpx openai
 ```
 
-**Before continuing:** Both lab projects, model deployment names, author permissions, and tracing must be ready. Keep the dedicated shell open.
+The commands use the virtual environment directly; no shell activation, Azure CLI, or exported shell variables are needed. On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`. The scripts use `InteractiveBrowserCredential` for the author/tester, so select the intended account when prompted. If your tenant blocks browser credential sign-in, use an approved developer credential in [lab_common.py](fleet_a2a/lab_common.py). The credential used to run a script is not the agent identity used at runtime.
 
 ---
 
 [← Previous: Guide home](README.md) | [All chapters](README.md#chapters) | [Next: Create the agents →](02-create-agents.md)
 
 [prompt]: https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/prompt-agent
-[regions]: https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions
-[trace]: https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-setup
 [incoming]: https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/enable-agent-to-agent-endpoint
 [outgoing]: https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent
+[regions]: https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/limits-quotas-regions
+[trace]: https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-setup

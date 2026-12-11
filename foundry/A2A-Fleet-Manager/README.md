@@ -14,8 +14,8 @@ Chapters 1–4 use fixed synthetic records baked into prompts to prove the A2A p
 
 | Chapter | What you will do | Path |
 | --- | --- | --- |
-| [1. Prepare two lab projects](01-prepare-projects.md) | Check permissions, models and tracing; configure the lab shell. | Required lab |
-| [2. Create the agents](02-create-agents.md) | Save `lab_agents.py`, create A and B, enable inbound A2A and inspect cards. | Required lab |
+| [1. Prepare two lab projects](01-prepare-projects.md) | Check permissions, models and tracing; set up Python and configure the lab scripts. | Required lab |
+| [2. Create the agents](02-create-agents.md) | Create A and B, enable inbound A2A and inspect cards using the companion scripts. | Required lab |
 | [3. Connect the agents](03-connect-agents.md) | Create outbound connections, wire tools and prepare target-scoped RBAC. | Required lab |
 | [4. Verify authorization](04-verify-authorization.md) | Prove denied and allowed directions independently; collect trace evidence. | Required lab |
 | [5. Design a fleet pilot](05-fleet-pilot.md) | Review synthetic examples, trusted read contracts, entitlements and release gates. | Design before live data |
@@ -25,7 +25,7 @@ Chapters 1–4 use fixed synthetic records baked into prompts to prove the A2A p
 
 ## Choose your path
 
-- **Run the two-agent lab:** Follow chapters [1](01-prepare-projects.md), [2](02-create-agents.md), [3](03-connect-agents.md) and [4](04-verify-authorization.md) in order, then [clean up](08-troubleshooting-cleanup.md#clean-up-lab-resources). Keep one dedicated Bash shell and working directory: the commands share variables, functions, the virtual environment and `lab_agents.py`.
+- **Run the two-agent lab:** Follow chapters [1](01-prepare-projects.md), [2](02-create-agents.md), [3](03-connect-agents.md) and [4](04-verify-authorization.md) in order, then [clean up](08-troubleshooting-cleanup.md#clean-up-lab-resources). Run the companion Python scripts from `fleet_a2a`, using the configuration and virtual environment from chapter 1.
 - **Plan a fleet pilot:** Read [chapter 5](05-fleet-pilot.md) after the lab. Its application contracts and enforcement controls are proposed work, not features implemented by the lab commands.
 - **Extend or change the lab:** Add [C in chapter 6](06-add-evidence-specialist.md) only if a separate owner or control boundary is needed. Read [chapter 7](07-managed-identity-alternatives.md) only if you require an Azure managed identity; it is not an extra step in the agent-identity route.
 

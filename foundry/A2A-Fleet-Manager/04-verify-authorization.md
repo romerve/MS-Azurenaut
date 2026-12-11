@@ -2,20 +2,25 @@
 
 [Guide home](README.md) | **4 of 8** | [← Connect the agents](03-connect-agents.md) | [Next: Design a fleet pilot →](05-fleet-pilot.md)
 
-**Prerequisite:** Complete [chapter 3](03-connect-agents.md). Keep the same shell, both connections, tracing, and `lab_agents.py`. Start without either runtime role grant.
+**Prerequisite:** Complete [chapter 3](03-connect-agents.md). Keep both connections and tracing enabled. Run the commands from `fleet_a2a`. Start without either runtime role grant.
 
 ## Run the authorization sequence
 
-1. **Denied baseline.** Before either runtime grant exists, run `python lab_agents.py test A` and `python lab_agents.py test B` separately. The author can start both agents, but the remote tool should fail authorization. The client may show an exception, an error item or a synthesized failure; inspect the A2A tool trace. A rejection at the source endpoint isn't this test. Separately, try the authenticated card GET using an unprivileged same-tenant test principal and verify rejection; a GET with no token should also fail. These two controls don't prove the runtime identity.
-2. **Grant only A → B.** Run `A_TO_B_ASSIGNMENT=$(grant_a2a "$A_PRINCIPAL" "$B_TARGET_SCOPE")`. Allow up to 10 minutes for ordinary RBAC propagation and retry with a new request. `python lab_agents.py test A` should yield `COST_OK` and the USD 1,100 breakdown in [chapter 5](05-fleet-pilot.md#synthetic-example-why-did-this-service-order-cost-usd-1100). `python lab_agents.py test B` should still fail at its remote tool. If both work, inspect broader or inherited grants in Azure IAM and the connection auth type; don't claim isolation.
-3. **Grant B → A.** Run `B_TO_A_ASSIGNMENT=$(grant_a2a "$B_PRINCIPAL" "$A_TARGET_SCOPE")` and repeat both tests after propagation. B should now yield `OPS_OK` and the recorded service-bay status; A should still pass. B's smoke request is started independently by the tester, never as part of the cost request. Keep both assignment IDs for [cleanup](08-troubleshooting-cleanup.md#clean-up-lab-resources). For a second negative after success, remove **only** the B → A lab grant, wait for propagation, and check that only B → A fails. Restore only if keeping the lab.
-4. **Collect proof.** Record the source response ID, UTC timestamp, agent versions, expected marker, the A2A tool call/result or authorization error span, and the target-side invocation with its leaf intent and no outbound A2A span. In **Traces** inspect both projects; use trace/request/context IDs if exposed and correlate by time, agent/version and the synthetic message otherwise. Don't assume cross-project trace IDs are joined or that a span exposes the caller object ID. If no caller ID is logged, the one-grant-at-a-time experiment plus the connection auth mode and RBAC assignment are the evidence. Final text alone is not proof.
+[lab_smoke.py](fleet_a2a/lab_smoke.py) runs one request. [lab_access.py](fleet_a2a/lab_access.py) uses the caller's principal **object ID** and **Foundry Agent Consumer** at the target **agent** scope. It creates no grants unless you run `grant`. Run the following in order, not as one batch:
+
+| Phase | Python command(s) | Expected result |
+| --- | --- | --- |
+| Denied baseline, before either grant | `lab_smoke.py AB`, then `lab_smoke.py BA` | Each source starts; its remote tool call fails authorization. The outer HTTP 400 alone is inconclusive. |
+| Grant and test A to B | `lab_access.py grant AB`, then `lab_smoke.py AB` and `lab_smoke.py BA` after propagation | A returns `COST_OK` with the USD 1,100 breakdown; B's remote tool is still denied. |
+| Grant and test B to A | `lab_access.py grant BA`, then `lab_smoke.py BA` and `lab_smoke.py AB` after propagation | B returns `OPS_OK`; A still succeeds. |
+
+Prefix each command with `.venv/bin/python`. Save each grant's returned assignment ID. Allow up to 10 minutes for ordinary RBAC propagation. If both directions work when only one is granted, check inherited grants and connection authentication. To repeat the negative check after success, use `lab_access.py revoke BA --assignment-id '<returned assignment ID>'`, wait for propagation, and verify only BA fails. Revoke checks the target scope, principal and role; it does not delete broader assignments.
 
 ## Check the one-hop boundary
 
-The two entry requests use `tool_choice="required"` on their **outer Responses** calls only. The remote messages carry only leaf intents and do not request a tool. No request should produce a nested callback. Prompt routing is not a hard security bound; if traces contain repeated/nested calls, stop rather than accepting the lab as passed. For production where recursion must be impossible, enforce one-hop/intent routing in deterministic code or put leaf operations on endpoints without outbound tools. Never carry this lab's prompt-only guard over as a security control.
+In **Build > Agents > Traces**, record the source response ID, time, agent versions, A2A span and matching target invocation. Correlate by IDs when available or by time and synthetic intent. Expand the A2A child span for the underlying error; do not treat a chat marker or an outer `tool_user_error` as proof. Verify no callback in either target trace. The script requires a tool only on the outer Responses call; the receiver gets a leaf intent and must not delegate. A prompt is not a hard recursion boundary; [chapter 5](05-fleet-pilot.md) describes server-side enforcement.
 
-**Lab checkpoint:** The denied baseline, A-only grant, and two-grant tests must demonstrate the expected direction-specific behavior in traces. Save the evidence and assignment IDs; do not treat successful response text as sufficient.
+For card-access controls, run `lab_inbound.py anonymous-card B` without credentials, then `lab_inbound.py card B` while selecting a known unprivileged same-tenant account at browser sign-in. Expect the requests to be rejected. These are separate from the runtime identity tests; don't use the author account for the unprivileged check.
 
 The two-agent synthetic lab ends here. Continue to [pilot design](05-fleet-pilot.md) before introducing fleet data, optionally [add the evidence specialist](06-add-evidence-specialist.md), or go directly to [cleanup](08-troubleshooting-cleanup.md#clean-up-lab-resources).
 
